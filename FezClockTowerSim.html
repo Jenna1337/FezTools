@@ -455,7 +455,9 @@ function formatTimeLabel(timelabel, dt){
 	timelabel.dataset['Unix_timestamp_-_seconds_since_epoch'] = Math.floor(dt.getTime()/1000);
 	timelabel.dataset['Unix_timestamp_-_milliseconds_since_epoch'] = dt.getTime();
 	
-	timelabel.textContent = timelabel.dataset[timeformat];
+	if(timelabel.textContent != timelabel.dataset[timeformat]){
+		timelabel.textContent = timelabel.dataset[timeformat];
+	}
 }
 function forceRefreshAllTimestamps(callOnChange = true)
 {
