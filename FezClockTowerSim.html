@@ -180,9 +180,13 @@ document.addEventListener("DOMContentLoaded",function(){
 	const clock_inner_template = document.getElementById("clock_inner_template");
 	const clock_inner_template_elems = Array.from(clock_inner_template.children);
 	const template_clockvalidarea = document.getElementById("clockvalidarea");
+	const template_clockspawnarea = document.getElementById("clockspawnarea");
 	const template_clockhand = document.getElementById("clockhand");
 	const template_clockhandback = document.getElementById("clockhandback");
 	const handstuff = [];
+	const spawnGrabDelayMilliseconds = 1000 * 2.25;
+	const TWO_PI = 2 * Math.PI;
+	const PI_HALF = Math.PI / 2;
 	document.querySelectorAll(".clock").forEach(clock=>{
 		const titletext = clock.getAttribute("title") || clock.getAttribute("alt") || clock.getAttribute("aria-label") || clock.dataset.name;
 		if(!clock.hasAttribute("title")){
@@ -214,6 +218,10 @@ document.addEventListener("DOMContentLoaded",function(){
 		const validarea = template_clockvalidarea.cloneNode();
 		validarea.removeAttribute("id");
 		clock.insertBefore(validarea, clock.lastElementChild);
+		
+		const spawnarea = template_clockspawnarea.cloneNode();
+		spawnarea.removeAttribute("id");
+		clock.insertBefore(spawnarea, clock.lastElementChild);
 		
 		
 		const handinfoname = document.createElement("span");
@@ -249,7 +257,7 @@ document.addEventListener("DOMContentLoaded",function(){
 		handinfo.ariaAtomic="true";
 		handinfo.ariaRole="status";
 		handinfobox.appendChild(handinfo);
-		handstuff.push([clock, handback, hand, handinfovalid, handinfonextvalid, handinfonextinvalid, validarea]);
+		handstuff.push([clock, handback, hand, handinfovalid, handinfonextvalid, handinfonextinvalid, validarea, spawnarea]);
 	});
 	
 	function getXY(cx, cy, radius, theta){
@@ -273,10 +281,10 @@ document.addEventListener("DOMContentLoaded",function(){
 		const [x2,y2] = getXY(cx, cy, radius, theta);
 		hand.setAttribute("x2", x2 +"px");
 		hand.setAttribute("y2", y2 +"px");
-		//hand.setAttribute("data-angle", (theta+Math.PI)%(2*Math.PI));
+		//hand.setAttribute("data-angle", (theta+Math.PI)%TWO_PI);
 	}
 	function moveHand(handmeta, currtime){
-		const [clock, handback, hand, handinfovalid, handinfonextvalid, handinfonextinvalid, validarea] = handmeta;
+		const [clock, handback, hand, handinfovalid, handinfonextvalid, handinfonextinvalid, validarea, spawnarea] = handmeta;
 		const radius = Number(window.getComputedStyle(clock).getPropertyValue("--radius").replace("px",""));
 		//const radius = 48;
 		const clockbox = clock.viewBox.animVal;
@@ -284,7 +292,7 @@ document.addEventListener("DOMContentLoaded",function(){
 		const cy = (clockbox.y + clockbox.height)/2;
 		const val = currtime - starttime;
 		const valmod = Number(clock.dataset.scale);
-		const theta = ((val) / valmod) * (2 * Math.PI) - (Math.PI);
+		const theta = ((val) / valmod) * TWO_PI - (Math.PI);
 		
 		//adjust the hands
 		{
@@ -298,15 +306,16 @@ document.addEventListener("DOMContentLoaded",function(){
 		
 		
 		const validThetaLeeway = Number(clock.dataset.validThetaLeeway);
-		const validThetaStart = Number(clock.dataset.validThetaStart ?? ((Math.PI/2)-validThetaLeeway));
-		const validThetaEnd = Number(clock.dataset.validThetaEnd ?? ((Math.PI/2)+validThetaLeeway));
+		const validThetaStart = Number(clock.dataset.validThetaStart ?? (PI_HALF-validThetaLeeway));
+		const validThetaEnd = Number(clock.dataset.validThetaEnd ?? (PI_HALF+validThetaLeeway));
 		//update validity information
 		{
-			let thetaAdjusted = (theta - Math.PI)%(2*Math.PI);
+			let thetaAdjusted = (theta - Math.PI)%TWO_PI;
 			while(thetaAdjusted<0){
-				thetaAdjusted += (2*Math.PI);
+				thetaAdjusted += TWO_PI;
 			}
-			validarea.setAttribute("d", createWedge(cx, cy, radius, validThetaStart + Math.PI, validThetaEnd + Math.PI));
+			validarea.setAttribute("d", createWedge(cx, cy, radius, validThetaStart + Math.PI, validThetaEnd + Math.PI));debugger
+			spawnarea.setAttribute("d", createWedge(cx, cy, radius, validThetaStart + Math.PI, validThetaStart + Math.PI + spawnGrabDelayMilliseconds / valmod * TWO_PI));
 			
 			const inTheZone = thetaAdjusted >= validThetaStart && thetaAdjusted <= validThetaEnd;
 			if(String(handinfovalid.dataset.valid) != String(inTheZone) || String(clock.dataset.valid) != String(inTheZone)){
@@ -317,8 +326,8 @@ document.addEventListener("DOMContentLoaded",function(){
 		}
 		//check the next valid timestamps
 		{
-			const startOffset = valmod*(Math.PI/2-validThetaStart)/(Math.PI*2);
-			const endOffset = valmod*(Math.PI/2-validThetaEnd)/(Math.PI*2);
+			const startOffset = valmod*(PI_HALF-validThetaStart)/TWO_PI;
+			const endOffset = valmod*(PI_HALF-validThetaEnd)/TWO_PI;
 			//const curval = (val+.75*valmod)%valmod;
 			//hand.setAttribute("data-value", curval);
 			let stampchanged = !hand.dataset.nextstamp;
@@ -395,6 +404,13 @@ document.addEventListener("DOMContentLoaded",function(){
 			fill: black;
 			fill: currentColor;
 		}
+		.clockspawnarea{
+			stroke: none;
+			fill-opacity: 0.20;
+			fill: black;
+			fill: contrast-color(currentColor);
+			fill: Canvas;
+		}
 	]]></style>
 	<defs>
 		<!-- use these with the <use> element -->
@@ -411,6 +427,7 @@ document.addEventListener("DOMContentLoaded",function(){
 		<line id="clockhandback" class="clockhand clockhandback" />
 		<line id="clockhand" class="clockhand" />
 		<path id="clockvalidarea" class="clockvalidarea" />
+		<path id="clockspawnarea" class="clockspawnarea" />
 		<g id="clock_inner_template" >
 			<use href="#clockface" ></use>
 			<use href="#clockcore" ></use>
