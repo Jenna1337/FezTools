@@ -437,14 +437,20 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 <div id="interactive-area">
 <script>
+Object.defineProperty(window, 'timeformat', {
+	get: function() {
+		return document.getElementById("timeformatselector").value;
+	},
+	set: function(value) {
+		document.getElementById("timeformatselector").value = value;
+	}
+});
 Object.defineProperty(HTMLSelectElement.prototype, 'defaultValue', {
 	get: function() {
 		return [...this.options].find(opt=>opt.defaultSelected)?.value;
 	},
 });
-
-var timeformat = window.localStorage?.timeformat ?? "Locale_time_string";
-
+const defaultTimeFormat = "Locale_time_string";
 document.addEventListener("DOMContentLoaded",function(){
 	const selector = document.getElementById("timeformatselector");
 	const formats = (()=>{
@@ -452,15 +458,17 @@ document.addEventListener("DOMContentLoaded",function(){
 		formatTimeLabel(tl, new Date());
 		return Object.keys(tl.dataset);
 	})();
-	selector.append(...formats.map(tx=>new Option(tx.replaceAll("_"," "), tx)));
-	selector.value = timeformat;
+	selector.append(...formats.map(tx=>new Option(tx.replaceAll("_"," "), tx, tx==defaultTimeFormat)));
+	
+	timeformat = window.localStorage?.timeformat ?? Object.fromEntries(getHashbrowns())["timeformatselector"] ?? defaultTimeFormat;
+
 });
 
 {
 	const init = ()=>{
 		//set selected item on timeformatselector to whatever matched window.localStorage.timeformat
 		const timeformatselector = document.getElementById("timeformatselector");
-		timeformatselector.value = window.localStorage?.timeformat ?? "Locale_time_string";
+		timeformatselector.value = window.localStorage?.timeformat ?? defaultTimeFormat;
 		timeformatselector.onchange();
 		window.requestAnimationFrame(()=>{
 			window.requestAnimationFrame(()=>{
@@ -509,17 +517,20 @@ function forceRefreshAllTimestamps(callOnChange = true)
 var doneloading = false;
 var hashbrowns = ({});
 function updateHashbrowns(inputelem){
-	if(doneloading){
-		if(inputelem.defaultValue!=inputelem.value || hashbrowns[inputelem.id])
-		{
-			hashbrowns[inputelem.id] = inputelem.value;
-			setHashbrownsObject(hashbrowns);
-		}
+	if(!doneloading)
+		return;
+	
+	if (inputelem.value != inputelem.defaultValue) {
+		hashbrowns[inputelem.id] = inputelem.value;
+		setHashbrownsObject(hashbrowns);
+	} else if (inputelem.id in hashbrowns) {
+		delete hashbrowns[inputelem.id];
+		setHashbrownsObject(hashbrowns);
 	}
 }
 function loadHashbrowns(){
 	var arrhashbrowns = getHashbrowns();
-	var elemmeta = [];
+	
 	arrhashbrowns.forEach(a=>{
 		var elem = document.getElementById(a[0]);
 		if(elem){
