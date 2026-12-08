@@ -314,7 +314,7 @@ document.addEventListener("DOMContentLoaded",function(){
 			while(thetaAdjusted<0){
 				thetaAdjusted += TWO_PI;
 			}
-			validarea.setAttribute("d", createWedge(cx, cy, radius, validThetaStart + Math.PI, validThetaEnd + Math.PI));debugger
+			validarea.setAttribute("d", createWedge(cx, cy, radius, validThetaStart + Math.PI, validThetaEnd + Math.PI));
 			spawnarea.setAttribute("d", createWedge(cx, cy, radius, validThetaStart + Math.PI, validThetaStart + Math.PI + spawnGrabDelayMilliseconds / valmod * TWO_PI));
 			
 			const inTheZone = thetaAdjusted >= validThetaStart && thetaAdjusted <= validThetaEnd;
@@ -445,6 +445,17 @@ Object.defineProperty(HTMLSelectElement.prototype, 'defaultValue', {
 
 var timeformat = window.localStorage?.timeformat ?? "Locale_time_string";
 
+document.addEventListener("DOMContentLoaded",function(){
+	const selector = document.getElementById("timeformatselector");
+	const formats = (()=>{
+		const tl = document.createElement("span");
+		formatTimeLabel(tl, new Date());
+		return Object.keys(tl.dataset);
+	})();
+	selector.append(...formats.map(tx=>new Option(tx.replaceAll("_"," "), tx)));
+	selector.value = timeformat;
+});
+
 {
 	const init = ()=>{
 		//set selected item on timeformatselector to whatever matched window.localStorage.timeformat
@@ -464,11 +475,21 @@ var timeformat = window.localStorage?.timeformat ?? "Locale_time_string";
 }
 
 function formatTimeLabel(timelabel, dt){
-	var ofst = dt.getTimezoneOffset();
+	const tzOfst = dt.getTimezoneOffset();
+	const tzAdjustedDate = new Date(dt - tzOfst * 60 * 1000);
+	const tzSign = (-Math.sign(tzOfst) < 0 ? '-' : '+');
+	const tzAbsOfst = Math.abs(tzOfst);
+	const tzHoursPart = String(Math.floor(tzAbsOfst / 60)).padStart(2, '0');
+	const tzMinutesPart = String(Math.floor(tzAbsOfst % 60)).padStart(2, '0');
+	const tzLabel = `${tzSign}${tzHoursPart}:${tzMinutesPart}`;
 	timelabel.dataset['local_time'] = dt.toString();
 	timelabel.dataset['Locale_time_string'] = dt.toLocaleString();//doesn't display fractions of seconds
-	timelabel.dataset['ISO_8601_-_UTC'] = dt.toISOString();
-	timelabel.dataset['ISO_8601_-_local_time_zone'] = (new Date(dt - ofst * 60 * 1000)).toISOString().replace('Z',(-Math.sign(ofst) < 0 ? '-' : '+')+String(Math.abs(ofst/60*100)).padStart(4,'0').split(/(?=..$)/).join(':'));
+	timelabel.dataset['RFC_3339_-_UTC'] = (
+		timelabel.dataset['ISO_8601_-_UTC'] = dt.toISOString()
+	).replace("T"," ").replace('Z',"+00:00");
+	timelabel.dataset['RFC_3339_-_local_time_zone'] = (
+		timelabel.dataset['ISO_8601_-_local_time_zone'] = tzAdjustedDate.toISOString().replace('Z',tzLabel)
+	).replace("T"," ");
 	timelabel.dataset['Unix_timestamp_-_seconds_since_epoch'] = Math.floor(dt.getTime()/1000);
 	timelabel.dataset['Unix_timestamp_-_milliseconds_since_epoch'] = dt.getTime();
 	
@@ -558,14 +579,8 @@ function setHashbrownsObject(hashbrowns){
 <p>
 <label for="timeformatselector">Display times in the format:</label>
 <select id="timeformatselector" onchange="timeformatselectorchanged(this)">
-<option value="local_time">local time</option>
-<option value="ISO_8601_-_UTC">ISO 8601 - UTC</option>
-<option value="ISO_8601_-_local_time_zone">ISO 8601 - local time zone</option>
-<option value="Locale_time_string" selected="">Locale time string</option>
-<option value="Unix_timestamp_-_seconds_since_epoch">Unix timestamp - seconds since epoch</option>
-<option value="Unix_timestamp_-_milliseconds_since_epoch">Unix timestamp - milliseconds since epoch</option>
 <!--
-TODO use js to add choices from the keys mentioned for timelabel.dataset
+uses js to add choices from the keys mentioned for timelabel.dataset
 to affect the outcome of the content set by formatTimeLabel
 -->
 </select></p>
