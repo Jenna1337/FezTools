@@ -21,20 +21,12 @@ var accesskeys={
 	map:{},
 };
 var activepointerid = -1;
-document.addEventListener('onpointerdown', (e)=>{
-	if(activepointerid>0 && e.pointerId!=activepointerid)
-		return false;
-	activepointerid = e.pointerId;
-});
-document.addEventListener('onpointerup', (e)=>{
-	if(e.pointerId!=activepointerid)
-		return false;
-	activepointerid = -1;
-});
-document.addEventListener('pointermove', (e)=>{
-	if(e.pointerId!=activepointerid)
-		return false;
-});
+function releasePointer(e){
+	if(e.pointerId==activepointerid)
+		activepointerid = -1;
+}
+document.addEventListener('pointerup', releasePointer);
+document.addEventListener('pointercancel', releasePointer);
 
 function addShortcutKey(key, fun){
 	key=key.toLowerCase()
@@ -156,7 +148,9 @@ function makemenunode(elem, ent){
 				if(activepointerid>0 && e.pointerId!=activepointerid)
 					return;
 				
-				activepointerid = e.pointerId;
+				// A click follows pointerup, so it must not claim the released pointer.
+				if(e.type=='pointerdown')
+					activepointerid = e.pointerId;
 				menubarelementlist.forEach(mb=>{
 					setattribute(mb, 'selected', false);
 					mb.selected = false;
@@ -175,9 +169,8 @@ function makemenunode(elem, ent){
 	node.addEventListener('pointerdown', doselectifactive);
 	node.addEventListener('click', doselectifactive);
 	node.addEventListener('pointerenter', (e)=>{
-		if(activepointerid>0 && e.pointerId!=activepointerid)
+		if(e.pointerType=='touch' || (activepointerid>0 && e.pointerId!=activepointerid))
 			return;
-		activepointerid = e.pointerId;
 		if(node.menubar.selected)
 			showmenu(node.submenu);
 	});
