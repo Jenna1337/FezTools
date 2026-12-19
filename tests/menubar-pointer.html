@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menubar pointer regression fixture</title>
+<link rel="stylesheet" href="../MenubarStyleSheet.css">
+<div id="menu"></div>
+<p>Tap View, then Show grid twice (reopen View between taps). The count should reach 2 and the grid should be off. Also try pressing the mouse on View and releasing it over Show grid.</p>
+<p id="result" aria-live="polite">0 selections</p>
+<script src="../MenubarGenerator.js"></script>
+<script>
+let selections = 0;
+initMenubars({
+	menu: [
+		{text: 'View', entries: [
+			{text: 'Show grid', toggleable: true, fun: (state) => {
+				document.getElementById('result').textContent =
+					++selections + ' selection(s); grid ' + (state.isChecked() ? 'on' : 'off');
+			}},
+		]},
+		{text: 'Help', entries: [{text: 'About', fun() {}}]},
+	],
+});
+</script>
