@@ -20,21 +20,6 @@ var accesskeys={
 	nodekeys:[],
 	map:{},
 };
-var activepointerid = -1;
-document.addEventListener('onpointerdown', (e)=>{
-	if(activepointerid>0 && e.pointerId!=activepointerid)
-		return false;
-	activepointerid = e.pointerId;
-});
-document.addEventListener('onpointerup', (e)=>{
-	if(e.pointerId!=activepointerid)
-		return false;
-	activepointerid = -1;
-});
-document.addEventListener('pointermove', (e)=>{
-	if(e.pointerId!=activepointerid)
-		return false;
-});
 
 function addShortcutKey(key, fun){
 	key=key.toLowerCase()
@@ -103,24 +88,33 @@ function hideallmenus(menunode, firstpass=true){
 	menunode.submenus.forEach(a=>hideallsubmenus(a,firstpass));
 }
 function hideallsubmenus(submenunode, firstpass=true){
-	showmenu(submenunode, false, firstpass);
+	showmenu(submenunode, {"vis":false, "firstpass":firstpass});
 	setselected(submenunode.parentElement, false);
 	submenunode.menubar.children.forEach(
 		(n)=>toggleaccesskey(n,true)
 	);
 }
-function showmenu(node, vis=true, firstpass=true){
+function showmenu(node, {vis=true, firstpass=true, focusFirst=false} = {}){
 	if(firstpass)
 		hideallmenus(node.menubar, false);
 	setselected(node.parentElement, true);
 	var status = setvisible(getsubmenu(node), true);
-	if(vis)
+	if(vis){
+		// Temporarily disable top-level menu accessKeys that collide with items in the open submenu
 		node.children.forEach((item)=>{
 			node.menubar.children.forEach((submenu)=>{
 				if(submenu.accessKey && submenu.accessKey == item.accessKey)
 					toggleaccesskey(submenu, false);
 			})
 		});
+		if (focusFirst) {
+			const firstItem = node.querySelector('.menubarmenuitem');
+			if(firstItem) {
+				firstItem.dispatchEvent(new Event('pointerover'));
+				firstItem.focus();
+			}
+		}
+	}
 	return status;
 }
 function setvisible(node, vis=true){
@@ -128,6 +122,7 @@ function setvisible(node, vis=true){
 }
 const basemenuitemnode = document.createElement('div');{
 	basemenuitemnode.className = 'menubaritem';
+	basemenuitemnode.tabIndex = 0;
 }
 var menubarelementlist;
 function makemenunode(elem, ent){
@@ -140,7 +135,7 @@ function makemenunode(elem, ent){
 			node.innerHTML=node.innerHTML.replace(RegExp("("+ent.accessKey+")"),"<u>$1</u>");
 			addAccessKey(node, ent.accessKey, 'menumenu', ((e)=>{
 				if(node.menubar.selected){
-					showmenu(node.submenu);
+					showmenu(node.submenu, { "focusFirst": true });
 					return true;
 				}
 				return false;
@@ -152,38 +147,33 @@ function makemenunode(elem, ent){
 	node.submenu = makemenusubmenus(node, ent.entries);
 	var doselectifactive = (e)=>{
 		if(menubars.active){
-			if(e.button==0){
-				if(activepointerid>0 && e.pointerId!=activepointerid)
-					return;
-				
-				activepointerid = e.pointerId;
-				menubarelementlist.forEach(mb=>{
-					setattribute(mb, 'selected', false);
-					mb.selected = false;
-					hideallmenus(mb);
-				});
-				if(e.button==0){
-					setattribute(node.menubar, 'selected', true);
-					node.menubar.selected = true;
-				}
-				showmenu(node.submenu);
-			}
+			menubarelementlist.forEach(mb=>{
+				setattribute(mb, 'selected', false);
+				mb.selected = false;
+				hideallmenus(mb);
+			});
+			setattribute(node.menubar, 'selected', true);
+			node.menubar.selected = true;
+			// focus the first item when opened via keyboard
+			showmenu(node.submenu, { "focusFirst": e.type === "keydown" });
 		}
 		e.stopPropagation();
 		e.preventDefault(true);
 	}
-	node.addEventListener('pointerdown', doselectifactive);
 	node.addEventListener('click', doselectifactive);
 	node.addEventListener('pointerenter', (e)=>{
-		if(activepointerid>0 && e.pointerId!=activepointerid)
-			return;
-		activepointerid = e.pointerId;
 		if(node.menubar.selected)
 			showmenu(node.submenu);
 	});
+	//workaround because we aren't supposed to next <a> tags
+	node.addEventListener('keydown', (e) => {
+		if(e.key === 'Enter' || e.key === ' ') {
+			doselectifactive(e);
+		}
+	});
 	return node;
 }
-const basesubmenunode = document.createElement("table");{
+const basesubmenunode = document.createElement("div");{
 	basesubmenunode.className = "menubarmenu";
 }
 function makemenusubmenus(menunode, entries){
@@ -199,23 +189,14 @@ function makemenusubmenus(menunode, entries){
 const basesubmenuitemcheckboxnode = document.createElement("div");{
 	basesubmenuitemcheckboxnode.className = "menubarmenuitemcheckbox";
 }
-const basesubmenuseparatornoderow = document.createElement("tr");{
-	let basesubmenuseparatornode1 = document.createElement("td");
-	let basesubmenuseparatornode2 = document.createElement("td");
-	setattribute(basesubmenuseparatornode2, "colspan", 2);
-	let basesubmenuseparatornodesubnode = document.createElement("div");
-	basesubmenuseparatornodesubnode.className = "menubarmenuitemseparator";
-	basesubmenuseparatornode2.appendChild(basesubmenuseparatornodesubnode);
-	basesubmenuseparatornoderow.appendChild(basesubmenuseparatornode1);
-	basesubmenuseparatornoderow.appendChild(basesubmenuseparatornode2);
+const basesubmenuseparatornoderow = document.createElement("div");{
+	basesubmenuseparatornoderow.className = "menubarmenuitemseparator";
 }
-const basesubmenuitemnode = document.createElement("tr");{
+const basesubmenuitemnode = document.createElement("a");{
 	basesubmenuitemnode.className = "menubarmenuitem";
+	basesubmenuitemnode.href = "#";
 }
-const basesubmenuitemoptiongroup = document.createElement("tr");{
-	basesubmenuitemoptiongroup.className = "menubarmenuitemoptiongroup";
-}
-const baseshortcutkeytextnode = document.createElement("td");{
+const baseshortcutkeytextnode = document.createElement("div");{
 	baseshortcutkeytextnode.className="menubarshortcutkeytext";
 }
 function makemenuitemnode(submenunode, ent, menuitemindex){
@@ -224,11 +205,9 @@ function makemenuitemnode(submenunode, ent, menuitemindex){
 		node = basesubmenuseparatornoderow.cloneNode(true);
 	}else{
 		node = basesubmenuitemnode.cloneNode(true);
-		var checkboxnodecontainer = document.createElement("td");
 		var checkboxnode = basesubmenuitemcheckboxnode.cloneNode(true);
-		checkboxnodecontainer.appendChild(checkboxnode);
-		node.appendChild(checkboxnodecontainer);
-		var namenode = document.createElement("td");
+		node.appendChild(checkboxnode);
+		var namenode = document.createElement("div");
 		namenode.innerHTML = ent.text;
 		node.appendChild(namenode);
 		var shortcutkeytextnode = baseshortcutkeytextnode.cloneNode(true);
@@ -256,7 +235,9 @@ function makemenuitemnode(submenunode, ent, menuitemindex){
 				setselected(submenunode.parentElement, false);
 				if(menubars.active){
 					if(ent.group){
-						submenunode.rows.forEach(a=>{if(a.dataset.group==ent.group)a.menubar_setChecked(false)})
+						submenunode.querySelectorAll(`[data-group="${ent.group}"]`).forEach(a => {
+							a.menubar_setChecked(false);
+						});
 						funargs.setChecked(true);
 					}
 					else if(ent.toggleable)
@@ -293,22 +274,11 @@ function makemenuitemnode(submenunode, ent, menuitemindex){
 			}));
 		}
 		node.appendChild(shortcutkeytextnode);
-		node.addEventListener('pointerup', (e)=>{
-			if(e.pointerId!=activepointerid)
-				return false;
-			activepointerid = -1;
-			if(e.button==0){
-				fnct(e);
+		node.addEventListener('click', (e)=>{
+			fnct(e);
 				node.menubar.children.forEach((elem)=>{
 					toggleaccesskey(elem, true);
 				})
-			}
-			//setactiveaccesskey(node.menubar, true);
-			e.stopPropagation();
-			e.preventDefault(true);
-		});
-		node.addEventListener('click', (e)=>{
-			node.dispatchEvent(new Event('pointerup'));
 			e.stopPropagation();
 			e.preventDefault(true);
 		});
@@ -360,6 +330,7 @@ function initMenubars(menubarlist){
 		return r;
 	});
 	var f=((e)=>{
+		//keyboard shortcut and access key handler
 		var r=false;
 		var ch=e.key.toLowerCase();
 		var k=shortcutkeys[ch];
@@ -376,35 +347,67 @@ function initMenubars(menubarlist){
 //TODO add alt key selects menubar
 			menubarelementlist
 		}
-		else if(e.key=="Escape")
-			f(e);
+		else if (e.key == "Escape") {
+			var selectednode = document.getElementsByClassName("menubarmenuitemhover")[0];
+			var selectedmenubaritem = document.querySelector('.menubaritem[selected="true"]');
+			if (selectednode) {
+				selectednode.dispatchEvent(new Event('pointerout'));
+			}
+			hidemenubars(e);
+			if (selectedmenubaritem) {
+				selectedmenubaritem.focus();
+			}
+		}
 		var selectednode = document.getElementsByClassName("menubarmenuitemhover")[0];
-		var selectedmenubaritem = document.getElementsByClassName("menubaritem").filter(a=>a.attributes.selected && a.attributes.selected.value=="true")[0];
+		var selectedmenubaritem = document.querySelector('.menubaritem[selected="true"]');
 		if(e.key.includes("Arrow")){
-			var newnode;
-			if(e.key=="ArrowLeft" || e.key=="ArrowRight"){
-				if(selectedmenubaritem){
-					
+			if(e.key == "ArrowLeft" || e.key == "ArrowRight") {
+				if(!selectedmenubaritem){
+					return;
+				}
+				const menus = Array.from(selectedmenubaritem.parentElement.querySelectorAll(".menubaritem"));
+				const currentIndex = menus.indexOf(selectedmenubaritem);
+				if(currentIndex !== -1){
+					if(selectednode){
+						selectednode.dispatchEvent(new Event('pointerout'));
+					}
+					const nextIndex = (currentIndex + (e.key == "ArrowRight" ? 1 : -1) + menus.length) % menus.length;
+					const nextMenu = menus[nextIndex];
+					showmenu(nextMenu.submenu, { "focusFirst": true });
+					e.preventDefault();
 				}
 			}
-//TODO add arrow key support (arrow keys really buggy, pls fix)
 			if(e.key=="ArrowDown" || e.key=="ArrowUp"){
 				if(!selectedmenubaritem){
 					return;
 				}
-				if(selectednode){
-					newnode = selectednode;
-					do{
-						newnode = selectedmenubaritem.lastChild.rows[(newnode.menuitemindex+(e.key=="ArrowUp"?-1:1)+selectedmenubaritem.lastChild.rows.length)%selectedmenubaritem.lastChild.rows.length];
-					}
-					while(!newnode.classList.contains("menubarmenuitem"));
+				const items = Array.from(selectedmenubaritem.lastChild.querySelectorAll(".menubarmenuitem"));
+				if(!items.length) return;
+				
+				const currentIndex = items.indexOf(selectednode);
+				let nextIndex;
+				
+				if(currentIndex !== -1) {
+					nextIndex = (currentIndex + (e.key == "ArrowUp" ? -1 : 1) + items.length) % items.length;
+				}else{
+					nextIndex = (e.key == "ArrowUp" ? items.length-1 : 0);
 				}
-				else
-					newnode = selectedmenubaritem.lastChild.rows[(e.key=="ArrowUp"?selectedmenubaritem.lastChild.rows.length:0)];
+				
+				const newnode = items[nextIndex];
+				
 				if(selectednode)
+				{
 					selectednode.dispatchEvent(new Event('pointerout'));
-				newnode.dispatchEvent(new Event('pointerover'));
-				window.setTimeout(()=>{newnode.dispatchEvent(new Event('pointerover'));},1);
+				}
+				if(newnode)
+				{
+					newnode.dispatchEvent(new Event('pointerover'));
+					newnode.focus();
+					window.setTimeout(()=>{
+						newnode.dispatchEvent(new Event('pointerover'));
+						newnode.focus();
+					},1);
+				}
 			}
 		}
 		//return;

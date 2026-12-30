@@ -10,10 +10,6 @@
 	font-family: "Segoe UI",Tahoma,Arial,sans-serif;
 	line-height: 1.1;
 	z-index: 5;
-	image-rendering: unset !important;
-	image-rendering: auto !important;
-	image-rendering: optimizequality !important;
-	line-height: 
 }
 .menubar u{
 	text-decoration: none;
@@ -30,8 +26,11 @@
 	margin-bottom: -1px;
 	padding-bottom: 3px;
 	padding-top: 1px;
+	text-decoration: none;
+	color: CanvasText;
 }
-.menubaritem:hover {
+.menubaritem:hover,
+.menubaritem:focus {
 	border-color: #CCE8FF;
 	background-color: #E5F3FF;
 }
@@ -50,25 +49,28 @@
 	left: -1px;
 	top: calc(100% + 1px);
 	z-index: 10;
+	display: grid;
+	grid-template-columns: 22px minmax(max-content, 1fr) max-content;
 }
 .menubaritem[selected='true'] .menubarmenu {
 	visibility: visible !important;
 }
-.menubarmenu tr {
-	padding: 0px;
-	background-color: #F0F0F0;
-}
-.menubarmenuitem td:nth-child(2) {
+.menubarmenuitem > :nth-child(2) {
 	padding-left: 6px;
-}
-.menubarmenu td {
-	padding: 0px;
-	position: relative;
 }
 .menubarmenuitem {
 	text-align: left;
+	display: grid;
+	grid-column: 1 / -1; /* Span across all 3 columns of the parent */
+	grid-template-columns: subgrid; /* Lock inner spans to the parent's column tracks */
+	align-items: center;
+	text-decoration: none;
+	color: inherit;
+	cursor: default;
 }
-.menubarmenuitem:hover, .menubarmenuitemhover {
+.menubarmenuitem:hover,
+.menubarmenuitem:focus,
+.menubarmenuitemhover {
 	background-color: #90C8F6 !important;
 }
 .menubarmenuitemcheckbox {
@@ -78,11 +80,11 @@
 	display: block;
 }
 .menubarmenuitemcheckbox[checked='true'] {
-	background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAsCAIAAADuN9+nAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAEaSURBVEhLY5xw4hsDZYAJSlMARo1AANKMeP/kDpSFBEgw4tjiti3tiV/ePofyYYBYI4D6757YbhVbySMsCRWCASxGAF2L5mC4fmULL6gQEsBixMWtc3dOyIGbgl8/EGAxwiq2mldYEmIKQf1AgD2P/Pr2ZffE3Hdgh+DXDwTYg5ONi8c1f7KQjApB/UAwmlMRYNQIBGAM2/ALyiQXjAYnAtDdiF8vb0NZSIAEI15tan48K+73B3JLcKD+zxe3ifnVsAoQUYIDXYvmYLh+Xn1vqBASwGLEu4Ozny7MgpuCXz8QYDFCzK8W6FqIKQT1AwH2PPLvx+dni7J/gh2CXz8QYA9OJg5eqbip7OKqBPUDwWhORYBRI2CAgQEA4PCLAGbJTkoAAAAASUVORK5CYII=');
 	background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M31 48l12 12 27-25' fill='none' stroke='%23000' stroke-width='7' stroke-linecap='square'/%3E%3C/svg%3E");
 	background-color: #90C8F6;
 }
 .menubarmenuitem:hover .menubarmenuitemcheckbox[checked='true'],
+.menubarmenuitem:focus .menubarmenuitemcheckbox[checked='true'],
 .menubarmenuitemhover .menubarmenuitemcheckbox[checked='true'] {
 	background-position-y: 22px;
 	background-color: #56B0FA !important;
@@ -91,18 +93,12 @@
 	padding-left: 20px !important;
 	padding-right: 20px !important;
 	text-align: right !important;
-	width: 100%;
 }
 .menubarmenuitemseparator {
+	grid-column: 2 / -1; /* Starts after the checkbox column, just like colspan="2" did */
 	height: 1px;
 	margin-top: 3px !important;
 	margin-bottom: 3px !important;
 	background-color: #D7D7D7;
-	/*right: 0px;*/
 	padding-left: 0px !important;
-	/*top: unset !important;*/
-position: relative
-}
-.menubarmenuitemoptiongroup{
-	display: contents;
 }
